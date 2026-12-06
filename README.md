@@ -108,10 +108,9 @@ Mozilla. YouTube, Google, Android and Android Auto are trademarks of Google LLC.
 
 ## License
 
-© 2026 Tomasz Pieczara. All rights reserved. The source code is published for reference only.
-Copying, modifying, distributing or selling all or part of the code, in source or compiled form,
-without the written permission of the author is prohibited. The app itself is free to download
-and use. Parts taken from open source projects stay under their own licenses (see above).
+© 2026 Tomasz Pieczara. TubeAUTO is free software, licensed under the
+[GNU General Public License v3.0](LICENSE). Parts from other open source projects keep their own
+licenses (see above).
 
 ## Contact
 

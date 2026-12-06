@@ -464,9 +464,8 @@ private fun AboutScreen(back: () -> Unit, go: (Screen) -> Unit) {
             )
             ExpandableTile(
                 "Copyright",
-                "© 2026 Tomasz Pieczara. All rights reserved. The source code, resources and documentation of this app are the property of the author. " +
-                    "Copying, modifying, distributing or selling all or part of the code, in source or compiled form, " +
-                    "without the written permission of the author is prohibited.",
+                "© 2026 Tomasz Pieczara. TubeAUTO is free software, licensed under the GNU General Public License v3.0 " +
+                    "(see Open source licenses). Parts from other open source projects keep their own licenses.",
             )
             Card {
                 ActionRow(Ic.Info, "Open source licenses") { go(Screen.Licenses) }
@@ -495,6 +494,7 @@ private fun LicensesScreen(back: () -> Unit) {
     val ofl = remember { context.resources.openRawResource(R.raw.license_ofl).bufferedReader().use { it.readText() } }
     val apache = remember { context.resources.openRawResource(R.raw.license_apache2).bufferedReader().use { it.readText() } }
     val mit = remember { context.resources.openRawResource(R.raw.license_mit).bufferedReader().use { it.readText() } }
+    val gpl = remember { context.resources.openRawResource(R.raw.license_gpl3).bufferedReader().use { it.readText() } }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Open source licenses", "Built with", back)
         Column(
@@ -516,6 +516,7 @@ private fun LicensesScreen(back: () -> Unit) {
                 }
             }
             SectionLabel("License texts", Modifier.padding(top = 8.dp))
+            ExpandableTile("GNU General Public License v3.0 (TubeAUTO, uBlock Origin)", gpl, maxLines = 800)
             ExpandableTile("SIL Open Font License 1.1", ofl, maxLines = 400)
             ExpandableTile("Apache License 2.0", apache, maxLines = 400)
             ExpandableTile("MIT License (UnknownAuto)", mit, maxLines = 100)
