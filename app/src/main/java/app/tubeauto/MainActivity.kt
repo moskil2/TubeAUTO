@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        if (savedInstanceState == null) Updater.cleanUp(this)
         setContent { PhoneApp() }
     }
 

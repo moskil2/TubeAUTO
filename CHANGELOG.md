@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.8 (2026-12-20)
+
+- Update from the app: menu > **Update** checks the latest release on GitHub, shows what changed,
+  downloads the APK and starts the installer. The file is installed only when its checksum, package
+  name, version and signature match.
+- With Shizuku running, the update is installed so that TubeAUTO stays enabled in Android Auto.
+  Without Shizuku, tap **Enable in Android Auto** after the update.
+- TubeAUTO connects to GitHub only when you tap **Check now** or **Download**.
+- This version has to be downloaded by hand once; later versions can be installed from the app.
+
 ## 0.3.7 (2026-12-20)
 
 - Settings > YouTube video > **Audio delay**: a slider from -3 s to +3 s in 0.1 s steps for cars

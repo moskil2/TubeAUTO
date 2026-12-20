@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +74,7 @@ import app.tubeauto.BuildConfig
 import app.tubeauto.Browser
 import app.tubeauto.Settings
 import app.tubeauto.UblockStatus
+import app.tubeauto.Updater
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.viewinterop.AndroidView
 import org.mozilla.geckoview.GeckoSession
@@ -86,7 +88,7 @@ import app.tubeauto.R
 private const val CONTACT_EMAIL = "tomasz.pieczara@gazeta.pl"
 private const val WEBSITE = "spotrobotics.app"
 
-enum class Screen { Main, Settings, Ublock, FilterLists, About, Licenses }
+enum class Screen { Main, Settings, Ublock, Update, FilterLists, About, Licenses }
 
 /** Ekran aplikacji na telefonie: nazwa na środku, menu boczne jak w OnlyMusic. */
 @Composable
@@ -106,6 +108,7 @@ fun PhoneApp() {
                 Screen.Main -> MainPhoneScreen { menuOpen = true }
                 Screen.Settings -> SettingsScreen(back)
                 Screen.Ublock -> UblockScreen(back, go)
+                Screen.Update -> UpdateScreen(back)
                 Screen.FilterLists -> FilterListsScreen(back)
                 Screen.About -> AboutScreen(back, go)
                 Screen.Licenses -> LicensesScreen(back)
@@ -161,7 +164,7 @@ private fun AndroidAutoCard() {
             }
             if (!enabled) {
                 Txt(
-                    "Android Auto shows only apps installed from Google Play. With Shizuku running, TubeAUTO can reinstall itself so that Android Auto accepts it. Repeat after every update.",
+                    "Android Auto shows only apps installed from Google Play. With Shizuku running, TubeAUTO can reinstall itself so that Android Auto accepts it. Repeat after installing a new APK by hand.",
                     size = 13.sp, color = Pal.Text2, maxLines = 6, lineHeight = 19.sp,
                 )
                 PillButton("Enable in Android Auto") {
@@ -184,6 +187,7 @@ private fun SideMenu(open: Boolean, current: Screen, onNavigate: (Screen) -> Uni
     val entries = listOf(
         MenuEntry("Settings", Ic.Settings, Screen.Settings),
         MenuEntry("uBlock", Ic.Shield, Screen.Ublock),
+        MenuEntry("Update", Ic.Update, Screen.Update),
         MenuEntry("About", Ic.Info, Screen.About),
     )
     val shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
@@ -433,6 +437,98 @@ private fun UblockScreen(back: () -> Unit, go: (Screen) -> Unit) {
     }
 }
 
+/** Aktualizacja TubeAUTO z GitHuba: sprawdzenie, opis zmian, pobranie, instalacja (Updater). */
+@Composable
+private fun UpdateScreen(back: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val state = Updater.state
+    val tick by AutoInstall.resumeTick
+    val shizuku = remember(tick, state) { AutoInstall.shizukuRunning() }
+    var message by remember(state) { mutableStateOf<String?>(null) }
+
+    // Pobieranie trwa kilka minut: ekran nie gaśnie, dopóki widać postęp
+    val view = LocalView.current
+    val downloading = state is Updater.State.Downloading
+    DisposableEffect(downloading) {
+        view.keepScreenOn = downloading
+        onDispose { view.keepScreenOn = false }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Update", "TubeAUTO from GitHub", back)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Card { InfoRow("Installed version", BuildConfig.VERSION_NAME) }
+            when (state) {
+                is Updater.State.Available -> UpdateCard(state.release) {
+                    state.message?.let { UpdateText(it) }
+                    PillButton("Download (${state.release.megabytes} MB)") { Updater.download(context, state.release) }
+                }
+                is Updater.State.Downloading -> UpdateCard(state.release) {
+                    UpdateText("Downloading: ${state.done / 1_000_000} of ${state.release.megabytes} MB. Keep TubeAUTO open.")
+                    ProgressLine(state.done.toFloat() / state.release.size)
+                    PillButton("Cancel") { Updater.cancel() }
+                }
+                is Updater.State.Verifying -> UpdateCard(state.release) { UpdateText("Checking the file...") }
+                is Updater.State.Ready -> UpdateCard(state.release) {
+                    if (shizuku) {
+                        UpdateText("Ready to install. TubeAUTO stays enabled in Android Auto.")
+                        PillButton("Install") {
+                            activity?.let { a -> Updater.installWithShizuku(a, state.release) { message = it } }
+                        }
+                    } else {
+                        UpdateText("Start Shizuku and come back, then TubeAUTO stays enabled in Android Auto. Without Shizuku, tap \"Enable in Android Auto\" on the main screen after the update.")
+                        PillButton("Install without Shizuku") {
+                            activity?.let { a -> Updater.installPlain(a, state.release) { message = it } }
+                        }
+                    }
+                    message?.let { UpdateText(it) }
+                }
+                else -> Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(if (state is Updater.State.Checking) "Checking..." else "Check now") { Updater.check(context) }
+                        if (state is Updater.State.UpToDate) UpdateText("You have the latest version.")
+                        if (state is Updater.State.Message) UpdateText(state.text)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.navigationBarsPadding())
+    }
+}
+
+/** Nowa wersja: numer, opis zmian, a pod nim przyciski albo postęp. */
+@Composable
+private fun UpdateCard(release: Updater.Release, actions: @Composable () -> Unit) {
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt("New version ${release.version}", size = 16.sp, weight = FontWeight.SemiBold)
+            if (release.notes.isNotEmpty()) Txt(release.notes, size = 13.sp, color = Pal.Text2, maxLines = 60, lineHeight = 19.sp)
+            actions()
+        }
+    }
+}
+
+@Composable
+private fun UpdateText(text: String) = Txt(text, size = 13.sp, maxLines = 6, lineHeight = 19.sp)
+
+@Composable
+private fun ProgressLine(fraction: Float) {
+    Box(
+        Modifier.fillMaxWidth().height(8.dp).drawBehind {
+            val y = size.height / 2
+            val r = y
+            val end = r + (size.width - 2 * r) * fraction.coerceIn(0f, 1f)
+            drawLine(Pal.Line, Offset(r, y), Offset(size.width - r, y), size.height, StrokeCap.Round)
+            drawLine(Pal.Accent, Offset(r, y), Offset(end, y), size.height, StrokeCap.Round)
+        },
+    )
+}
+
 /** Strona uBlock "Listy filtrów" na ekranie telefonu (ten sam silnik co w aucie). */
 @Composable
 private fun FilterListsScreen(back: () -> Unit) {
@@ -532,7 +628,8 @@ private fun AboutScreen(back: () -> Unit, go: (Screen) -> Unit) {
                 "Privacy policy",
                 "TubeAUTO does not collect, send or store any personal data outside your phone. " +
                     "The app connects to the internet only to show the pages you open (e.g. YouTube) " +
-                    "and to check for updates of the built-in uBlock Origin. The pages you visit follow their own policies. " +
+                    "and to check for updates of the built-in uBlock Origin. When you tap Check now or Download in Update, " +
+                    "it connects to GitHub, which follows its own privacy policy. The pages you visit follow their own policies. " +
                     "No accounts, no ads, no analytics, no tracking.",
             )
             ExpandableTile(

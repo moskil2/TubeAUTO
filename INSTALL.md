@@ -52,4 +52,4 @@ notification disappears, start again from step 5.
 - **After a phone restart** Shizuku is off. You do not need it for watching in the car.
   You only need it when you update TubeAUTO: then open Shizuku and tap **Start**
   (no need to pair again).
-- **After every TubeAUTO update** do steps 17-24 again.
+- **After updating TubeAUTO by hand** do steps 17-24 again. An update from the app (menu > **Update**) with Shizuku running does not need it.

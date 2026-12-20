@@ -34,6 +34,7 @@ the browser engine of Firefox, with uBlock Origin built in, so pages load withou
   and picture do not match in your car
 - uBlock Origin built in, updated from the phone (menu > uBlock)
 - Enabling in Android Auto from the app itself (needs Shizuku, see Install)
+- Updating from the app (menu > Update)
 
 Watch only when parked. While driving, keep your attention on the road. The driver alone is
 responsible for following the traffic laws of their country.
@@ -66,7 +67,7 @@ You need two apps: Shizuku and TubeAUTO.
    The card shows **Ready**.
 5. Connect the phone to the car and open **TubeAUTO** from the car's app list.
 
-Shizuku is only needed for step 4. After every TubeAUTO update, do step 4 again.
+Shizuku is needed for step 4 and for updates from the app (see Updates).
 
 <details>
 <summary>Problems?</summary>
@@ -84,12 +85,16 @@ Shizuku is only needed for step 4. After every TubeAUTO update, do step 4 again.
 
 ## Updates
 
-Download the new APK from Releases and install it over the old one. Settings, cookies and
-uBlock settings stay.
+**From the app (0.3.8 and newer):** start Shizuku (step 2), then in TubeAUTO open menu > **Update**,
+tap **Check now**, **Download** and **Install**, and tap **Update** in the installer. TubeAUTO stays
+enabled in Android Auto. About 600 MB of free space is needed during the update.
 
-After every update, open TubeAUTO and do step 4 again (start Shizuku first, step 2), because
-installing the new APK removes the Google Play mark and Android Auto hides the app until it is
-enabled again.
+**By hand:** download the new APK from Releases and install it over the old one. Then open TubeAUTO
+and do step 4 again (start Shizuku first, step 2), because installing the APK by hand removes the
+Google Play mark and Android Auto hides the app until it is enabled again. The same applies to an
+update from the app without Shizuku.
+
+Settings, cookies and uBlock settings stay.
 
 ## Known issues
 

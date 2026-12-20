@@ -13,6 +13,7 @@ import java.io.File
 /**
  * Udostępnia systemowemu instalatorowi własny plik APK TubeAUTO (tylko do odczytu),
  * pod content://app.tubeauto.apk/TubeAUTO.apk. Bez kopiowania: czyta zainstalowany plik.
+ * Pobrana aktualizacja (Updater) jest pod /update/<wersja>.
  * Wzorowane na ApkProvider z UnknownAuto (GitMag, licencja MIT).
  */
 class ApkProvider : ContentProvider() {
@@ -20,15 +21,22 @@ class ApkProvider : ContentProvider() {
     companion object {
         const val AUTHORITY = "app.tubeauto.apk"
         private const val NAME = "TubeAUTO.apk"
+        private const val UPDATE = "update"
+        private val VERSION = Regex("""\d+(\.\d+)*""")
         const val MIME = "application/vnd.android.package-archive"
 
         fun uri(): Uri = Uri.Builder().scheme("content").authority(AUTHORITY).path(NAME).build()
+
+        fun updateUri(version: String): Uri = Uri.Builder().scheme("content").authority(AUTHORITY)
+            .appendPath(UPDATE).appendPath(version).build()
 
         private fun apkFile(context: Context) = File(context.applicationInfo.sourceDir)
     }
 
     private fun fileFor(uri: Uri): File {
-        if (uri.lastPathSegment != NAME) throw SecurityException("not served: ${uri.lastPathSegment}")
+        val path = uri.pathSegments
+        if (path.size == 2 && path[0] == UPDATE && VERSION.matches(path[1])) return Updater.file(context!!, path[1])
+        if (path.size != 1 || path[0] != NAME) throw SecurityException("not served: ${uri.lastPathSegment}")
         return apkFile(context!!)
     }
 

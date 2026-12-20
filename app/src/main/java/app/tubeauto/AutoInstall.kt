@@ -66,8 +66,18 @@ object AutoInstall {
         e.toString()
     }
 
-    /** Stuknięcie "Enable in Android Auto". [report] dostaje komunikat dla użytkownika (po angielsku). */
-    fun enable(activity: Activity, report: (String) -> Unit) {
+    /** Czy Shizuku działa (aktualizacja może wtedy od razu zachować oznaczenie Play). */
+    fun shizukuRunning(): Boolean = try {
+        Shizuku.pingBinder()
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** Stuknięcie "Enable in Android Auto": ponowna instalacja tej samej wersji. */
+    fun enable(activity: Activity, report: (String) -> Unit) = enable(activity, ApkProvider.uri(), report)
+
+    /** Instaluje [apk] przez Shizuku. [report] dostaje komunikat dla użytkownika (po angielsku). */
+    fun enable(activity: Activity, apk: Uri, report: (String) -> Unit) {
         Dziennik.event("Android Auto: włączanie, ${sourceText(activity)}")
         if (!isInstalled(activity, SHIZUKU_PKG)) {
             report("Shizuku is not installed. Install Shizuku (github.com/RikkaApps/Shizuku), start it, then tap again.")
@@ -87,7 +97,7 @@ object AutoInstall {
                     override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
                         if (requestCode != REQ_SHIZUKU) return
                         Shizuku.removeRequestPermissionResultListener(this)
-                        if (grantResult == PackageManager.PERMISSION_GRANTED) launch(activity, report)
+                        if (grantResult == PackageManager.PERMISSION_GRANTED) launch(activity, apk, report)
                         else report("Shizuku permission was not granted.")
                     }
                 })
@@ -100,11 +110,11 @@ object AutoInstall {
             report("Shizuku is not available. Start Shizuku, then tap again.")
             return
         }
-        launch(activity, report)
+        launch(activity, apk, report)
     }
 
-    /** Shizuku gotowe: uruchom systemowy instalator jako shell z własnym APK. */
-    private fun launch(activity: Activity, report: (String) -> Unit) {
+    /** Shizuku gotowe: uruchom systemowy instalator jako shell z podanym APK. */
+    private fun launch(activity: Activity, apk: Uri, report: (String) -> Unit) {
         // Android 14 i starsze: instalator sprawdza aplikację, która czeka na wynik,
         // więc TubeAUTO potrzebuje zgody "Instalowanie nieznanych aplikacji".
         // Android 15+ sprawdza tylko uruchamiającego (shell): wystarczy "am start".
@@ -121,14 +131,14 @@ object AutoInstall {
             report("No system package installer found on this phone.")
             return
         }
-        grantToInstallers(activity, target.packageName)
+        grantToInstallers(activity, target.packageName, apk)
         report("Tap \"Update\" in the installer. TubeAUTO closes during the update, then open it again.")
         Dziennik.event("Android Auto: instalator ${target.flattenToString()}, asResult=$asResult")
 
         val resultTo = activity.window.attributes.token
         withShell(activity, { s ->
-            if (asResult) s.startForResult(installIntent(target), resultTo, REQ_INSTALL)
-            else s.run(installCommand(target))
+            if (asResult) s.startForResult(installIntent(target, apk), resultTo, REQ_INSTALL)
+            else s.run(installCommand(target, apk))
         }) { out ->
             Dziennik.event("Android Auto: uruchomienie instalatora: $out")
             val ok = if (asResult) out == "ok" else out != null && !out.contains("Error") && !out.contains("[exit ")
@@ -136,9 +146,9 @@ object AutoInstall {
         }
     }
 
-    private fun installIntent(installer: ComponentName) = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+    private fun installIntent(installer: ComponentName, apk: Uri) = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
         component = installer
-        setDataAndType(ApkProvider.uri(), ApkProvider.MIME)
+        setDataAndType(apk, ApkProvider.MIME)
         putExtra("android.intent.extra.INSTALLER_PACKAGE_NAME", VENDING)
         @Suppress("DEPRECATION")
         putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
@@ -148,11 +158,11 @@ object AutoInstall {
         putExtra(Intent.EXTRA_RETURN_RESULT, true)
     }
 
-    private fun installCommand(installer: ComponentName) = arrayOf(
+    private fun installCommand(installer: ComponentName, apk: Uri) = arrayOf(
         "/system/bin/am", "start",
         "-n", installer.flattenToString(),
         "-a", "android.intent.action.INSTALL_PACKAGE",
-        "-d", ApkProvider.uri().toString(),
+        "-d", apk.toString(),
         "-t", ApkProvider.MIME,
         "--es", "android.intent.extra.INSTALLER_PACKAGE_NAME", VENDING,
         "--ez", "android.intent.extra.NOT_UNKNOWN_SOURCE", "true",
@@ -180,10 +190,10 @@ object AutoInstall {
             ?.let { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
     }
 
-    private fun grantToInstallers(context: Context, systemPkg: String) {
+    private fun grantToInstallers(context: Context, systemPkg: String, apk: Uri) {
         for (p in listOf(GOOGLE_INSTALLER, AOSP_INSTALLER, VENDING, systemPkg)) {
             try {
-                context.grantUriPermission(p, ApkProvider.uri(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.grantUriPermission(p, apk, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) {
                 // brak takiej aplikacji
             }
