@@ -8,6 +8,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,12 +51,19 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,6 +80,7 @@ import org.mozilla.geckoview.GeckoView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import app.tubeauto.R
 
 private const val CONTACT_EMAIL = "tomasz.pieczara@gazeta.pl"
@@ -245,6 +258,7 @@ private fun SettingsScreen(back: () -> Unit) {
     val context = LocalContext.current
     var captions by remember { mutableStateOf(Settings.captions(context)) }
     var quality by remember { mutableStateOf(Settings.quality(context)) }
+    var audioDelay by remember { mutableStateOf(Settings.audioDelay(context)) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Settings", null, back)
         Column(
@@ -276,11 +290,82 @@ private fun SettingsScreen(back: () -> Unit) {
                         "Applied to every YouTube video on the car screen, from the next video on. \"YouTube\" and \"Auto\" leave the choice to YouTube. If a video has no such quality, the nearest lower one is used. With a weak connection YouTube may still lower the quality.",
                         size = 13.sp, color = Pal.Text2, maxLines = 6, lineHeight = 19.sp,
                     )
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Txt("Audio delay", size = 14.sp, weight = FontWeight.Medium)
+                        Txt(audioDelayLabel(audioDelay), size = 14.sp, weight = FontWeight.SemiBold, color = Pal.Accent)
+                    }
+                    AudioDelaySlider(audioDelay) {
+                        audioDelay = it
+                        Settings.saveAudioDelay(context, it)
+                    }
+                    Txt(
+                        "Use it when sound and picture do not match in your car. Plus plays the sound later, minus plays it earlier, 0 changes nothing. Works during a video; with minus the video reloads for a moment.",
+                        size = 13.sp, color = Pal.Text2, maxLines = 6, lineHeight = 19.sp,
+                    )
                 }
             }
         }
         Spacer(Modifier.navigationBarsPadding())
     }
+}
+
+private fun audioDelayLabel(tenths: Int): String =
+    if (tenths == 0) "0 s" else String.format(Locale.US, "%+.1f s", tenths / 10f)
+
+/** Suwak przesunięcia dźwięku: -3,0 s do +3,0 s co 0,1 s, kreska na środku = 0. */
+@Composable
+private fun AudioDelaySlider(value: Int, onChange: (Int) -> Unit) {
+    val max = Settings.AUDIO_DELAY_MAX
+    val current by rememberUpdatedState(value)
+    val change by rememberUpdatedState(onChange)
+    val thumb = 11.dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .semantics {
+                contentDescription = "Audio delay"
+                stateDescription = audioDelayLabel(value)
+                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), -max.toFloat()..max.toFloat(), 2 * max - 1)
+                setProgress { target ->
+                    change(target.roundToInt().coerceIn(-max, max))
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                val r = thumb.toPx()
+                fun set(x: Float) {
+                    val f = ((x - r) / (size.width - 2 * r)).coerceIn(0f, 1f)
+                    val v = (f * 2 * max).roundToInt() - max
+                    if (v != current) change(v)
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    // Ruch w pionie zostaje dla przewijania strony ustawień
+                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
+                    if (drag != null) {
+                        set(drag.position.x)
+                        horizontalDrag(drag.id) {
+                            set(it.position.x)
+                            it.consume()
+                        }
+                    } else if (currentEvent.changes.all { it.changedToUp() }) {
+                        set(down.position.x)
+                    }
+                }
+            }
+            .drawBehind {
+                val r = thumb.toPx()
+                val y = size.height / 2
+                val middle = size.width / 2
+                val x = r + (size.width - 2 * r) * (value + max) / (2f * max)
+                val line = 4.dp.toPx()
+                drawLine(Pal.Line, Offset(r, y), Offset(size.width - r, y), line, StrokeCap.Round)
+                drawLine(Pal.Text3, Offset(middle, y - 8.dp.toPx()), Offset(middle, y + 8.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(Pal.Accent, Offset(middle, y), Offset(x, y), line, StrokeCap.Round)
+                drawCircle(Pal.Accent, r, Offset(x, y))
+            },
+    )
 }
 
 /** uBlock Origin: wersja, ostatnie sprawdzenie, sprawdzenie na addons.mozilla.org, prośba o odświeżenie list. */
@@ -454,8 +539,11 @@ private fun AboutScreen(back: () -> Unit, go: (Screen) -> Unit) {
                 "Terms of use",
                 "TubeAUTO is a private app that shows web pages on your car screen. " +
                     "Watch only when parked - while driving, keep your attention on the road. " +
-                    "The app is provided \"as is\", without any guarantee of uninterrupted or error-free operation. " +
-                    "The author accepts no liability for any damage resulting from the use of the app - you use it at your own risk.",
+                    "The driver alone is responsible for following the traffic laws of their country. " +
+                    "The app is provided \"as is\", without any warranty. " +
+                    "The author accepts no liability for any damage resulting from the use or misuse of the app - you use it at your own risk. " +
+                    "TubeAUTO is an independent app, not affiliated with, endorsed or sponsored by YouTube, Google or Mozilla. " +
+                    "YouTube, Google, Android and Android Auto are trademarks of Google LLC.",
             )
             ExpandableTile(
                 "Contact / Report a bug / Feature request",

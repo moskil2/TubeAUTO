@@ -34,8 +34,8 @@ android {
         applicationId = "app.tubeauto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 36
-        versionName = "0.3.6"
+        versionCode = 37
+        versionName = "0.3.7"
         // Data budowania do ekranu "O aplikacji"
         buildConfigField("String", "BUILD_STAMP", "\"${SimpleDateFormat("yyyy-MM-dd HH:mm").format(Date())}\"")
 

@@ -101,6 +101,10 @@ object Browser {
                     message: Any,
                     sender: WebExtension.MessageSender
                 ): GeckoResult<Any>? {
+                    // Pytanie co sekundę, więc bez wpisu do dziennika; odpowiedź w milisekundach
+                    if ((message as? JSONObject)?.optString("get") == "audioDelay") {
+                        return GeckoResult.fromValue((Settings.audioDelay(app) * 100).toString())
+                    }
                     // 0.3.5: diagnoza - każda wiadomość z dodatku do dziennika
                     Log.i(TAG, "Wiadomość z dodatku (${message.javaClass.simpleName}): $message")
                     return try {

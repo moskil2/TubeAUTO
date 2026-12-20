@@ -117,3 +117,22 @@ async function applySettings() {
 toApp({ log: `dodatek ruszył: ${location.href}` }).catch((e) => console.log("TubeAUTO: brak połączenia z aplikacją: " + e));
 
 setInterval(applySettings, 1000);
+
+// Przesunięcie dźwięku (Settings > YouTube video > Audio delay): pytamy co sekundę, więc
+// suwak działa w trakcie filmu. Samo przesunięcie robi audio.js w świecie strony.
+document.addEventListener("tubeauto-log", (e) => appLog(String(e.detail)));
+let audioDelay = "0";
+
+async function syncAudioDelay() {
+  try {
+    const ms = String(await toApp({ get: "audioDelay" }));
+    if (ms === audioDelay || !Number.isFinite(Number(ms))) return;
+    audioDelay = ms;
+    document.dispatchEvent(new CustomEvent("tubeauto-audio", { detail: ms }));
+  } catch (e) {
+    // Aplikacja jeszcze nie słucha: następna próba za sekundę
+  }
+}
+
+syncAudioDelay();
+setInterval(syncAudioDelay, 1000);

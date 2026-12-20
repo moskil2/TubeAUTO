@@ -32,6 +32,17 @@ object Settings {
 
     private const val KEY_CAPTIONS = "captions"
     private const val KEY_QUALITY = "quality"
+    private const val KEY_AUDIO_DELAY = "audioDelay"
+
+    /** Przesunięcie dźwięku w dziesiątych sekundy: -30..30, plus = dźwięk później. */
+    const val AUDIO_DELAY_MAX = 30
+
+    fun audioDelay(context: Context): Int =
+        prefs(context).getInt(KEY_AUDIO_DELAY, 0).coerceIn(-AUDIO_DELAY_MAX, AUDIO_DELAY_MAX)
+
+    fun saveAudioDelay(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_AUDIO_DELAY, value).apply()
+    }
 
     fun captions(context: Context): Captions =
         prefs(context).getString(KEY_CAPTIONS, null)

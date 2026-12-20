@@ -1,12 +1,18 @@
 {
   "manifest_version": 2,
   "name": "TubeAUTO - poprawka pełnego ekranu",
-  "version": "1.4",
+  "version": "1.5",
   "browser_specific_settings": {
     "gecko": { "id": "fsfix@tubeauto.app" }
   },
   "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
   "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["audio.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
     {
       "matches": ["*://*.youtube.com/*"],
       "js": ["content.js"],
