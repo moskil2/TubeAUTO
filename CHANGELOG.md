@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.7 (2026-12-20)
+
+- Settings > YouTube video > **Audio delay**: a slider from -3 s to +3 s in 0.1 s steps for cars
+  where sound and picture do not match. Plus plays the sound later, minus plays it earlier,
+  0 (default) changes nothing. It works during a video; with minus the video reloads for a moment.
+- About > Terms of use: driver responsibility, no warranty, no affiliation with YouTube, Google or
+  Mozilla.
+
 ## 0.3.6 (2026-11-19)
 
 - Enable in Android Auto from the app: the main screen has an **Android Auto** card with the

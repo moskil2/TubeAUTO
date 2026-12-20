@@ -30,6 +30,8 @@ the browser engine of Firefox, with uBlock Origin built in, so pages load withou
 - Sound through the car speakers
 - YouTube video settings on the phone (menu > Settings): captions / subtitles Off, On or as set by
   YouTube; quality Auto, 2160p, 1440p, 1080p, 720p, 480p or 360p
+- Audio delay slider (menu > Settings): moves the sound from -3 s to +3 s in 0.1 s steps when sound
+  and picture do not match in your car
 - uBlock Origin built in, updated from the phone (menu > uBlock)
 - Enabling in Android Auto from the app itself (needs Shizuku, see Install)
 
@@ -93,8 +95,8 @@ enabled again.
 
 - Sometimes the car screen stays black after TubeAUTO starts. Briefly turn on the phone screen
   (press the power button once); the picture appears right away.
-- Captions and quality from Settings are applied a few seconds after a video starts. Changes in
-  Settings apply from the next video.
+- Captions and quality from Settings are applied a few seconds after a video starts. Changes to
+  them apply from the next video.
 
 ## Changes
 
