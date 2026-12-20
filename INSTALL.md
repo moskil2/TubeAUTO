@@ -50,6 +50,8 @@ notification disappears, start again from step 5.
 ## Later
 
 - **After a phone restart** Shizuku is off. You do not need it for watching in the car.
-  You only need it when you update TubeAUTO: then open Shizuku and tap **Start**
-  (no need to pair again).
+  You only need it when you update TubeAUTO: connect the phone to Wi-Fi, turn on
+  **Wireless debugging** (steps 9-11, without pairing), then open Shizuku and tap **Start**.
+- **If Shizuku does not start**, the phone may have forgotten the pairing (by default Android does
+  this after 7 days without use). Then do steps 5-15 again.
 - **After updating TubeAUTO by hand** do steps 17-24 again. An update from the app (menu > **Update**) with Shizuku running does not need it.
