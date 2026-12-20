@@ -7,6 +7,20 @@
 TubeAUTO shows YouTube and other web pages on your Android Auto car screen. It uses GeckoView,
 the browser engine of Firefox, with uBlock Origin built in, so pages load without ads.
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=DecWyfJ8mA4">
+    <img src="screenshots/video_bmw.jpg" width="640" alt="Play video: TubeAUTO in a BMW" />
+    <br />TubeAUTO in a BMW
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=mOyIUk1e9mo">
+    <img src="screenshots/video_cupra.jpg" width="640" alt="Play video: TubeAUTO in a CUPRA" />
+    <br />TubeAUTO in a CUPRA
+  </a>
+</p>
+
 ![TubeAUTO on the car screen](screenshots/car-youtube.jpg)
 
 - YouTube (m.youtube.com) on the car screen, in the right scale for the car display
